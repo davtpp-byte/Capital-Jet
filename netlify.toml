@@ -14,6 +14,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/visit"
+  to = "/.netlify/functions/visit"
+  status = 200
+
+[[redirects]]
   from = "/:section/wp-content/*"
   to = "/wp-content/:splat"
   status = 200
