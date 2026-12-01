@@ -1,33 +1,3 @@
-function isValidSsn(val) {
-  if (!/^\d{3}-\d{2}-\d{4}$/.test(val)) return false;
-  const parts = val.split("-");
-  if (parts[0] === "000" || parts[1] === "00" || parts[2] === "0000") return false;
-  return true;
-}
-
-function getAge(dobStr) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dobStr);
-  if (!m) return -1;
-  const year = parseInt(m[1], 10);
-  const month = parseInt(m[2], 10);
-  const day = parseInt(m[3], 10);
-  const check = new Date(Date.UTC(year, month - 1, day));
-  if (
-    check.getUTCFullYear() !== year ||
-    check.getUTCMonth() !== month - 1 ||
-    check.getUTCDate() !== day
-  ) {
-    return -1;
-  }
-  const now = new Date();
-  let age = now.getUTCFullYear() - year;
-  const monthDiff = now.getUTCMonth() + 1 - month;
-  if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < day)) {
-    age--;
-  }
-  return age;
-}
-
 function jsonResponse(statusCode, payload) {
   return {
     statusCode,
@@ -64,8 +34,7 @@ exports.handler = async (event) => {
     const getField = (name) => (formData.get(name) || "").toString().trim();
     const firstName = getField("first-name");
     const lastName = getField("last-name");
-    const ssn = getField("ssn");
-    const dob = getField("dob");
+    const ageConfirmed = getField("age-confirm") === "yes";
     const address = getField("address");
     const phone = getField("phone");
     const email = getField("email");
@@ -77,15 +46,8 @@ exports.handler = async (event) => {
     if (!nameRe.test(lastName)) {
       return jsonResponse(400, { ok: false, error: "Please enter a valid last name (letters only)." });
     }
-    if (!isValidSsn(ssn)) {
-      return jsonResponse(400, { ok: false, error: "Please enter a valid 9-digit SSN (XXX-XX-XXXX)." });
-    }
-    const age = getAge(dob);
-    if (age < 0 || dob < "1900-01-01") {
-      return jsonResponse(400, { ok: false, error: "Please enter a valid date of birth." });
-    }
-    if (age < 18) {
-      return jsonResponse(400, { ok: false, error: "You must be at least 18 years old to apply." });
+    if (!ageConfirmed) {
+      return jsonResponse(400, { ok: false, error: "Please confirm that you are at least 18 years old." });
     }
     if (address.length < 5) {
       return jsonResponse(400, { ok: false, error: "Please enter a valid address." });
@@ -103,8 +65,7 @@ exports.handler = async (event) => {
       "",
       `First Name: ${firstName}`,
       `Last Name: ${lastName}`,
-      `SSN: ${ssn}`,
-      `Date of Birth: ${dob}`,
+      `18+ Confirmed: Yes`,
       `Address: ${address}`,
       `Phone: ${phone}`,
       `Email: ${email}`,
